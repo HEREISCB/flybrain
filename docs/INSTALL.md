@@ -9,7 +9,7 @@ The repository ships **no connectome data**: the MaleCNS files are ~3.7 GB and a
 in §1 works before any of that is downloaded, including the test suite.
 
 ```
-git clone https://github.com/OWNER/flybrain
+git clone https://github.com/HEREISCB/flybrain
 cd flybrain
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 ```

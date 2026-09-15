@@ -1,0 +1,29 @@
+cache/
+__pycache__/
+*.pyc
+out/
+*.gif
+*.mp4
+.venv/
+build/
+!viewer/build/
+*.egg-info/
+
+# infrastructure notes (public repo)
+docs/CLUSTER.md
+.cluster.json
+
+# downloaded third-party expression / typing tables (not ours to redistribute)
+data/external/
+
+# viewer source build: dependencies stay local, the built bundle in viewer/ is committed
+web/node_modules/
+# installer output
+install/install.log
+# launchers the installer generates for each computer
+Start FlyBrain.bat
+Start FlyBrain.command
+start-flybrain.sh
+
+# local tooling state
+.impeccable/

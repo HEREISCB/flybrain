@@ -217,7 +217,8 @@ export function createScene(container, store, send) {
     const dt = Math.min(clock.getDelta(), 0.1);
     if (s && fly) {
       const target = { pos: S2T(s.fly.pos), f: S2T(s.fly.f), l: S2T(s.fly.l), u: S2T(s.fly.u) };
-      const k = 1 - Math.exp(-dt * 18);
+      // the dino game is about timing: no smoothing lag on the fly while it is on
+      const k = s.dino ? 1 : 1 - Math.exp(-dt * 18);
       const jump = smooth.pos.distanceTo(target.pos) > 0.05 || !seenFly;
       for (const key of ['pos', 'f', 'l', 'u']) (jump ? smooth[key].copy(target[key]) : smooth[key].lerp(target[key], k));
       const sm = { ...s, fly: { ...s.fly, pos: T2S(smooth.pos), f: T2S(smooth.f.normalize()), l: T2S(smooth.l.normalize()), u: T2S(smooth.u.normalize()) } };
@@ -269,7 +270,17 @@ export function createScene(container, store, send) {
       loom.visible = s.loom.center[0] < 5 && !dinoOn;
       if (loom.visible) { loom.position.copy(S2T(s.loom.center)); loom.scale.setScalar(s.loom.r); }
       cactus.visible = dinoOn && s.loom.center[0] < 5;
-      if (cactus.visible) { cactus.position.copy(S2T(s.loom.center)); cactus.scale.setScalar(s.loom.r); }
+      if (cactus.visible) {
+        // between server snapshots (30 Hz) the cactus keeps moving at its known speed, on the simulation's clock,
+        // so what you see is where it is: it never looks like it reached the fly before the fly jumped
+        const cp = S2T(s.loom.center);
+        if (s.dino.state === 'cactus') {
+          const ahead = (performance.now() - (st.stateAt || performance.now())) / 1000 * Math.min(1.5, s.ratio || 0) * s.dino.speed;
+          const dir = S2T(s.fly.f).setY(0).normalize(), along = cp.clone().sub(smooth.pos).dot(dir);
+          cp.addScaledVector(dir, -Math.min(ahead, Math.max(0, along)));
+        }
+        cactus.position.copy(cp); cactus.scale.setScalar(s.loom.r);
+      }
       if (dinoOn !== dinoWas) { dinoWas = dinoOn; if (dinoOn) { store.set({ view: 'follow' }); lastView = 'follow'; goSide(); } }
       // placed objects
       syncObjects(s.objects);

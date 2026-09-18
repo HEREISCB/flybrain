@@ -39,7 +39,7 @@ export function connect(store, { onScene, onSomata, onActivity, onRegions, onPat
         }
         const toasts = plain.length ? [...s.toasts, ...plain.map((text) => ({ text, id: Math.random() }))].slice(-4) : s.toasts;
         const spikes = [...s.spikes, msg.spikes].slice(-240);
-        store.set({ state: msg, toasts, spikes, pathway, dinoEvent: dino, top: msg.top || s.top });
+        store.set({ state: msg, stateAt: performance.now(), toasts, spikes, pathway, dinoEvent: dino, top: msg.top || s.top });
       }
     };
   };

@@ -147,6 +147,28 @@ function RoomControls({ store, send }) {
   );
 }
 
+function DinoPanel({ store, send }) {
+  const d = useStore(store, (x) => x.state?.dino);
+  const ev = useStore(store, (x) => x.dinoEvent);
+  const [, tick] = useState(0);
+  useEffect(() => { if (!ev) return undefined; const t = setTimeout(() => tick((x) => x + 1), 800); return () => clearTimeout(t); }, [ev]);
+  const recent = ev && performance.now() - ev.at < 700 ? ev.dino : '';
+  const words = { wait: 'next cactus coming', cactus: 'cactus!', over: 'game over', lap: 'back to the start' };
+  return (
+    <Panel title="Dino game" className={`dino ${recent}`} aside={<span className="muted small">reflex only, nothing trained</span>}>
+      {d ? (
+        <>
+          <div className="dino-score"><span className="big">{d.score}</span><span className="muted small">best {d.best} · round {d.round}</span></div>
+          <div className="muted small">{words[d.state]} · {(d.speed * 100).toFixed(0)} cm/s</div>
+        </>
+      ) : <p className="hint" style={{ margin: '0 0 8px' }}>Cacti come at the fly. Its own escape reflex, loom detectors to giant fibre to legs, has to jump them.</p>}
+      <div className="row-buttons">
+        <button className={d ? 'on' : ''} onClick={() => send({ cmd: 'dino', on: !d })}>{d ? 'Stop' : 'Play'}<kbd>G</kbd></button>
+      </div>
+    </Panel>
+  );
+}
+
 function Meter({ label, value, max, unit, digits = 1 }) {
   const frac = Math.max(0, Math.min(1, value / max));
   return (
@@ -231,9 +253,12 @@ function BrainPanel({ store, brain }) {
   useEffect(() => { brain.mount(host.current); return brain.onStats(setStats); }, [brain]);
   useEffect(() => { if (!flash) return undefined; const t = setTimeout(() => tick((x) => x + 1), 1600); return () => clearTimeout(t); }, [flash]);
   const pulsing = !!flash && performance.now() - flash < 1500;
+  const ev = useStore(store, (x) => x.dinoEvent);
+  useEffect(() => { if (!ev) return undefined; const t = setTimeout(() => tick((x) => x + 1), 800); return () => clearTimeout(t); }, [ev]);
+  const grade = ev && performance.now() - ev.at < 700 ? ev.dino : '';
   return (
     <>
-      <section className={`panel brain ${big ? 'big' : ''}`}>
+      <section className={`panel brain ${big ? 'big' : ''} ${grade}`}>
         <header><span className="hd"><h3>Brain</h3><span className="muted small">{stats.count ? `${(stats.lit / 1000).toFixed(0)}k of ${(stats.count / 1000).toFixed(0)}k firing` : 'loading'}</span></span>
           <span className="brain-buttons">
             {['top', 'side', 'front'].map((v) => <button key={v} className="mini" onClick={() => brain.view(v)}>{v}</button>)}
@@ -296,6 +321,7 @@ export function App({ store, send, brain }) {
     <div className={big ? 'split' : ''}>
       <TopBar store={store} send={send} />
       <aside className="col left">
+        <DinoPanel store={store} send={send} />
         <Tools store={store} />
         <Neurons store={store} send={send} />
         <RoomControls store={store} send={send} />

@@ -323,7 +323,7 @@ class Sim:
         elif not self.flight.maybe_takeoff(self.fly, self.wcmd):
             cmd = self.decoder_cmd() if getattr(self, "decoder", False) else self.cmd
             self.feeding = self.metabolism.update(bool(self.tasting), self.fly.speed, FRAME_MS / 1000)
-            if self.feeding:                                   # a fly that is feeding stops walking
+            if self.feeding or getattr(self, "freeze", False):   # a fly that is feeding stops walking; so does one playing the dino game
                 cmd = dict(cmd, speed=0.0, yaw=0.0)
             if self.fence:
                 x0, x1, y0, y1 = self.info["table_extent"]

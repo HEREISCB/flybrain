@@ -141,3 +141,10 @@ button.mini { padding: 2px 6px; font-size: 11px; border-radius: 6px; }
 .split .row-buttons { margin-top: 6px; }
 .split .row-buttons button { padding: 3px 7px; font-size: 11px; }
 .split .viewbar { bottom: 12px; }
+
+/* dino game: the panel and the brain flash green on a cleared cactus and red on a hit */
+.dino-score { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.dino-score .big { font-size: 26px; }
+.panel.clear { border-color: rgba(159, 211, 164, .9); box-shadow: 0 0 0 1px rgba(159, 211, 164, .5), 0 0 24px rgba(159, 211, 164, .35); transition: none; }
+.panel.hit { border-color: rgba(240, 140, 140, .9); box-shadow: 0 0 0 1px rgba(240, 140, 140, .5), 0 0 24px rgba(240, 140, 140, .35); transition: none; }
+.panel { transition: border-color .6s, box-shadow .6s; }

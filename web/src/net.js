@@ -32,14 +32,14 @@ export function connect(store, { onScene, onSomata, onActivity, onRegions, onPat
       if (msg.type === 'scene') { store.set({ scene: msg }); onScene(msg); }
       else if (msg.type === 'state') {
         const s = store.get();
-        let pathway = s.pathway; const plain = [];
+        let pathway = s.pathway, dino = s.dinoEvent; const plain = [];
         for (const e of msg.events || []) {
-          if (e.startsWith('{')) { const p = JSON.parse(e); if (p.pathway) { pathway = { ...p, at: Date.now() }; plain.push(p.text); continue; } }
+          if (e.startsWith('{')) { const p = JSON.parse(e); if (p.pathway) { pathway = { ...p, at: Date.now() }; plain.push(p.text); continue; } if (p.dino) { dino = { ...p, at: performance.now() }; continue; } }
           plain.push(e);
         }
         const toasts = plain.length ? [...s.toasts, ...plain.map((text) => ({ text, id: Math.random() }))].slice(-4) : s.toasts;
         const spikes = [...s.spikes, msg.spikes].slice(-240);
-        store.set({ state: msg, toasts, spikes, pathway, top: msg.top || s.top });
+        store.set({ state: msg, toasts, spikes, pathway, dinoEvent: dino, top: msg.top || s.top });
       }
     };
   };

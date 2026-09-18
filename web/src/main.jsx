@@ -12,7 +12,7 @@ import { createBrain } from './brain.js';
 import { App } from './ui.jsx';
 
 const store = createStore({ connected: false, connectFailures: 0, scene: null, state: null, toasts: [], spikes: [],
-  tool: null, view: 'follow', flyScale: 3, fanSpeed: 0.8, flash: 0, pathway: null, top: null, brainBig: false, sparks: true });
+  tool: null, view: 'follow', flyScale: 3, fanSpeed: 0.8, flash: 0, pathway: null, top: null, brainBig: false, sparks: true, dinoEvent: null });
 const brain = createBrain();
 let world = null;
 const send = connect(store, {
@@ -33,6 +33,7 @@ const keys = { ' ': () => send({ cmd: 'pause' }), r: () => send({ cmd: 'reset' }
   f: stim('escape'), w: stim('flight'), b: stim('backward'), q: stim('steer_left'), e: stim('steer_right'),
   s: stim('sugar_grns'), x: stim('bitter_grns'), t: stim('antenna'), n: () => store.set((st) => ({ brainBig: !st.brainBig })),
   c: () => store.set({ view: 'follow' }), v: () => store.set({ view: 'eye' }), h: () => store.set({ view: 'free' }),
+  g: () => send({ cmd: 'dino', on: !store.get().state?.dino }),
   escape: () => store.set({ tool: null }) };
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey) return;

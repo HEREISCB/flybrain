@@ -59,11 +59,15 @@ browser opens at <http://localhost:8765>. Close the terminal window to stop.
 - **Stimulate neurons directly.** Fire the giant fibre, the flight neurons, the "moonwalker" neurons (it
   walks backwards), the left or right steering neuron, or the taste neurons, and watch the **What lit up**
   panel and the synapse fan in the brain view.
+- **Play the dino game.** Press `G` or click *Play* in the Dino game panel. Cacti come at the fly, faster as the
+  score climbs, and its own escape reflex, loom detectors to giant fibre to legs, has to jump them. Nothing is
+  trained: the score is what the real wiring manages on its own. It clears about fifteen before the cacti outrun
+  the reflex.
 - **Look at the brain.** Press `N` for a half-and-half split with the brain on the right. *Sparks* flashes
   every neuron the moment it fires; top, side and front give you the standard views.
 - **Dim the lights,** or watch from the fly's own eye position with **Fly's view**.
 
-Keys: `space` pause, `R` reset the fly, `N` split view, `L` loom, `F` escape jump, `W` fly, `B` walk
+Keys: `space` pause, `R` reset the fly, `G` dino game, `N` split view, `L` loom, `F` escape jump, `W` fly, `B` walk
 backwards, `Q`/`E` steer, `S` taste sugar, `X` taste bitter, `T` tickle antennae, `C` follow, `V` fly's
 view, `H` room view, `Esc` cancel a tool.
 

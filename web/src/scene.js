@@ -51,6 +51,24 @@ export function createScene(container, store, send) {
   // ------------------------------------------------------------ loom, fan, wind, trail, ghost
   const loom = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.7 }));
   loom.castShadow = true; loom.visible = false; scene.add(loom);
+  // the dino game's cactus: the fly sees the black ball, we draw a cactus of the same size in its place
+  const cactus = new THREE.Group();
+  { const mat = new THREE.MeshStandardMaterial({ color: 0x2f7a3a, roughness: 0.8 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 2, 12), mat); body.castShadow = true; cactus.add(body);
+    for (const sx of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.9, 10), mat); arm.position.set(sx * 0.75, 0.35, 0); arm.castShadow = true; cactus.add(arm);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.7, 10), mat); bar.rotation.z = Math.PI / 2; bar.position.set(sx * 0.45, -0.05, 0); cactus.add(bar);
+    } }
+  cactus.visible = false; scene.add(cactus);
+  let dinoWas = false; let dinoLabelUntil = 0; let dinoLabel = '';
+  function goSide() {
+    const s = store.get().state; if (!s) return;
+    const p = S2T(s.fly.pos); const f = S2T(s.fly.f).setY(0).normalize();
+    const side = new THREE.Vector3(-f.z, 0, f.x);
+    const d = 0.05 + 0.015 * store.get().flyScale;   // side-on like the Chrome game: cacti come in from the right
+    controls.target.copy(p).addScaledVector(f, d * 0.7);
+    camera.position.copy(p).addScaledVector(f, d * 0.7).addScaledVector(side, d * 2.4).setY(p.y + d * 0.9);
+  }
   const fan = makeFan(); fan.visible = false; scene.add(fan);
   const N_WIND = 180;
   const windPos = new Float32Array(N_WIND * 6);
@@ -209,7 +227,13 @@ export function createScene(container, store, send) {
       const gf = s.flight?.gf ?? 0, mm = Math.abs(s.fly.speed) * 1000;
       if (gf > 30) alarmUntil = performance.now() + 1200;
       let text, cls = '';
-      if (performance.now() < alarmUntil) { text = 'escape!'; cls = 'alarm'; }
+      const dev = st.dinoEvent;
+      if (dev && (dev.dino === 'hit' || dev.dino === 'clear') && dev.at !== dinoLabelUntil) { dinoLabelUntil = dev.at; dinoLabel = dev.dino; }
+      if (dev && performance.now() - dev.at < 900 && dinoLabel === 'hit') { text = 'ouch!'; cls = 'alarm'; }
+      else if (dev && performance.now() - dev.at < 700 && dinoLabel === 'clear') { text = '+1'; cls = 'hot'; }
+      else if (performance.now() < alarmUntil) { text = 'escape!'; cls = 'alarm'; }
+      else if (s.dino && s.fly.airborne) text = 'jump!';
+      else if (s.dino) text = s.dino.state === 'cactus' ? 'cactus coming' : 'waiting';
       else if (s.fly.airborne) text = 'flying';
       else if (s.fly.feeding) { text = 'feeding on sugar'; cls = 'hot'; }
       else if (s.fly.tasting > 0) { text = 'tasting sugar'; cls = 'hot'; }
@@ -241,8 +265,12 @@ export function createScene(container, store, send) {
         trailGeo.setDrawRange(0, trailLen); trailGeo.attributes.position.needsUpdate = true;
       }
       // loom
-      loom.visible = s.loom.center[0] < 5;
+      const dinoOn = !!s.dino;
+      loom.visible = s.loom.center[0] < 5 && !dinoOn;
       if (loom.visible) { loom.position.copy(S2T(s.loom.center)); loom.scale.setScalar(s.loom.r); }
+      cactus.visible = dinoOn && s.loom.center[0] < 5;
+      if (cactus.visible) { cactus.position.copy(S2T(s.loom.center)); cactus.scale.setScalar(s.loom.r); }
+      if (dinoOn !== dinoWas) { dinoWas = dinoOn; if (dinoOn) { store.set({ view: 'follow' }); lastView = 'follow'; goSide(); } }
       // placed objects
       syncObjects(s.objects);
       for (const g of placed.values()) if (g.userData.grow < 1) { g.userData.grow = Math.min(1, g.userData.grow + dt * 5); g.scale.setScalar(0.3 + 0.7 * (1 - (1 - g.userData.grow) ** 3)); }

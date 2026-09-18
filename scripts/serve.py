@@ -30,6 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from room_demo import Sim, FRAME_MS   # noqa: E402
 from flybrain import world, air as airmod, programs   # noqa: E402
+from flybrain.dino import DinoGame   # noqa: E402
 import scipy.sparse as sp   # noqa: E402
 
 VIEWER = os.path.join(ROOT, "viewer")
@@ -85,6 +86,8 @@ class SandboxSim(Sim):
         self.bitter_contact = 0.0
         self.program_name = "none"
         self._W_csc = None
+        self.dino = None                      # DinoGame while the game is on
+        self.freeze = False
 
     def set_behaviour(self, program: str | None = None, gating: bool | None = None) -> None:
         """Swap the behaviour stand-ins at runtime: 'none' | 'anemotaxis' | 'cx' | 'cx+klinotaxis'; escape habituation on/off."""
@@ -93,6 +96,22 @@ class SandboxSim(Sim):
             self.program_name = program or "none"
         if gating is not None:
             self.gating = programs.EscapeGating() if gating else None
+
+    def dino_toggle(self, on: bool, m: dict | None = None) -> str:
+        """The dino game: cacti (the loom ball at ground level) come at the fly; its own escape reflex must jump them.
+        Placed items go away, walking is frozen and escape habituation is off so every cactus can trigger the giant fibre."""
+        m = m or {}
+        if on and self.dino is None:
+            self.clear(); self.fan_off()
+            self._gating_before = self.gating; self.gating = None
+            self.dino = DinoGame(**{k: float(m[k]) for k in ("radius", "speed0", "speed_step", "speed_max", "start_d", "height") if k in m and _finite(float(m[k]))})
+            self.dino.start(self); self.freeze = True
+            return "Dino game: the fly must jump the cacti by itself"
+        if not on and self.dino is not None:
+            self.dino.stop(self); self.dino = None; self.freeze = False
+            self.gating = self._gating_before
+            return "Dino game over"
+        return ""
 
     def downstream(self, idx: np.ndarray) -> np.ndarray:
         """Indices of the neurons that receive synapses from `idx` (one hop in the connectome)."""
@@ -302,6 +321,8 @@ class Server:
                 if ahead < -0.25:                    # fell behind: do not try to catch up later
                     wall0, sim0 = now, self.sim.brain.t
             self.sim.step()
+            if self.sim.dino is not None:
+                self.events.extend(self.sim.dino.step(self.sim, FRAME_MS / 1000))
             now = time.perf_counter()
             if now - ratio_t > 1.0:
                 self.ratio = (self.sim.brain.t - ratio_sim) / 1000 / (now - ratio_t); ratio_t, ratio_sim = now, self.sim.brain.t
@@ -331,6 +352,10 @@ class Server:
             preset = cmd if cmd != "stim" else str(m["preset"])
             text, idx = s.stimulate(preset)
             self.pathway(preset, text, idx)
+        elif cmd == "dino":
+            text = s.dino_toggle(bool(m.get("on", True)), m)
+            if text:
+                say(text)
         elif cmd == "behaviour":
             s.set_behaviour(m.get("program"), m.get("gating"))
             say(f"Steering: {s.program_name}; escape habituation {'on' if s.gating else 'off'}")
@@ -438,6 +463,7 @@ class Server:
                  "behaviour": {"program": s.program_name, "gating": s.gating is not None,
                                "mode": (cmd.get("mode") if isinstance(cmd, dict) else None)},
                  "smell": self.smell_at(f.eye_pos),
+                 "dino": s.dino.status() if s.dino is not None else None,
                  "top": self.top_types(np.clip(r / 40.0, 0, 1)) if with_activity else None,
                  "walk": floats(cmd.get("rates", {})) if isinstance(cmd, dict) else {}, "flight": floats(getattr(s, "wcmd", {}))}
         if s.program is not None and isinstance(cmd, dict):

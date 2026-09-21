@@ -152,6 +152,7 @@ function RoomControls({ store, send }) {
 const dinoSprite = new Image(); dinoSprite.src = 'assets/dino/sprite.png';
 function DinoScreen({ store }) {
   const on = useStore(store, (x) => !!x.state?.dino);
+  const ev = useStore(store, (x) => x.dinoEvent);
   const ref = useRef(null);
   useEffect(() => {
     if (!on) return undefined;
@@ -172,17 +173,35 @@ function DinoScreen({ store }) {
       if (d.along != null) cx = d.along - (now - (st.stateAt || now)) / 1000 * rate * d.speed;
       else if (cx != null && !over) cx -= dt * rate * d.speed;          // scored: it slides on past, like the real game
       if (cx != null && cx * PX < -90) cx = null;
-      if (cx != null) g.drawImage(dinoSprite, 332, 2, 25, 50, 60 + cx * PX, 90, 25, 50);
+      if (cx != null) g.drawImage(dinoSprite, 228, 2, 17, 35, 64 + cx * PX, 105, 17, 35);
       const air = s.fly.airborne, frame = over ? 220 : air ? 0 : (Math.floor(s.t * 10) % 2 ? 88 : 132);
-      g.drawImage(dinoSprite, 848 + frame, 2, 44, 47, 50, 93 - Math.min(90, d.fly_h * 2500), 44, 47);
+      g.drawImage(dinoSprite, 848 + frame, 2, 44, 47, 50, 93 - (air ? 90 * (1 - Math.exp(-Math.max(d.fly_h, 0.003) / 0.004)) : 0), 44, 47);   // any hop lifts the dino clear over the cactus: airborne = cleared, the game's rule
       digits(d.score, 540);
       if (d.mode !== 'train') { g.globalAlpha = 0.6; g.drawImage(dinoSprite, 755, 2, 20, 13, 450, 8, 20, 13); digits(Math.max(d.best, d.score), 475); g.globalAlpha = 1; }
+      // reward and punishment, loud: a running tally, and the last one floats up from the dino
+      const p = d.pilot, wins = p ? p.history.reduce((a, b) => a + b, 0) : d.score, e = st.dinoEvent;
+      g.font = '700 13px "IBM Plex Mono", monospace'; g.textAlign = 'left';
+      if (p) { g.fillStyle = '#1f9d55'; g.fillText(`REWARD +${wins * p.reward}`, 170, 19); g.fillStyle = '#d64545'; g.fillText(`PUNISHMENT -${(p.history.length - wins + (d.falses || 0)) * p.punish}`, 290, 19); }
+      const age = e ? (now - e.at) / 1000 : 9;
+      if (age < 1.2) {
+        const good = e.dino === 'clear';
+        g.globalAlpha = Math.min(1, 2.4 - 2 * age); g.fillStyle = good ? '#1f9d55' : '#d64545'; g.font = '700 22px "IBM Plex Mono", monospace';
+        g.fillText(good ? `+${p ? p.reward : 1} REWARD` : e.dino === 'false' ? `-${p ? p.punish : 1} JUMPED AT NOTHING` : `-${p ? p.punish : 1} PUNISHMENT`, 150, 84 - 30 * age);
+        g.globalAlpha = 1;
+      }
       if (over) { g.drawImage(dinoSprite, 655, 15, 191, 11, 204, 45, 191, 11); g.drawImage(dinoSprite, 2, 2, 36, 32, 282, 70, 36, 32); }
     };
     draw();
     return () => cancelAnimationFrame(raf);
   }, [on]);
-  return on ? <canvas ref={ref} className="dino-screen" width="600" height="150" aria-label="The same game as the Chrome dino game" /> : null;
+  if (!on) return null;
+  const kind = ev ? (ev.dino === 'clear' ? 'clear' : 'hit') : '';
+  return (
+    <>
+      {ev && ['clear', 'hit', 'false'].includes(ev.dino) && <div key={ev.at} className={`pulse ${kind}`} />}
+      <canvas ref={ref} className="dino-screen" width="600" height="150" aria-label="The same game as the Chrome dino game" />
+    </>
+  );
 }
 
 function DinoPanel({ store, send }) {

@@ -46,6 +46,7 @@ class DinoGame:
     trace: list = field(default_factory=list)
     jumped: bool = False
     cacti: int = 0
+    falses: int = 0              # jumps at nothing
 
     @property
     def speed(self) -> float:
@@ -95,7 +96,7 @@ class DinoGame:
             else:                                                                # a jump at nothing
                 if self.mode == "train":
                     p.remember(list(self.pre), -1, True); p.learn()
-                self.pre.clear()
+                self.pre.clear(); self.falses += 1
                 out.append(json.dumps({"dino": "false", "score": self.score}))
 
     def _result(self, cleared: bool) -> None:
@@ -170,7 +171,7 @@ class DinoGame:
 
     def status(self) -> dict:
         out = {"on": True, "score": self.score, "best": self.best, "round": self.round, "state": self.state,
-               "speed": self.speed, "r": self.radius, "h": self.height, "mode": self.mode, "pilot": None,
+               "speed": self.speed, "r": self.radius, "h": self.height, "mode": self.mode, "pilot": None, "falses": self.falses,
                "fly_h": round(getattr(self, "fly_h", 0.0), 4), "along": getattr(self, "along", None)}
         if self.pilot is not None:
             p = self.pilot

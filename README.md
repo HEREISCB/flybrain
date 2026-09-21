@@ -62,6 +62,8 @@ browser opens at <http://localhost:8765>. Close the terminal window to stop.
 - **Play the dino game.** Press `G` or click *Play reflex* in the Training ground panel. Cacti come at the fly,
   faster as the score climbs, and its own escape reflex, loom detectors to giant fibre to legs, has to jump
   them. Nothing is trained: it clears about fifteen before the cacti outrun the reflex.
+  A Chrome dino game screen at the top mirrors the fly's game: the pixel cactus is where the fly's cactus is,
+  and the dino is in the air exactly when the fly is.
 - **Train your own fly.** Click *Train a fly* in the same panel. See [Train a fly](#train-a-fly) below.
 - **Look at the brain.** Press `N` for a half-and-half split with the brain on the right. *Sparks* flashes
   every neuron the moment it fires; top, side and front give you the standard views.
@@ -165,6 +167,8 @@ FlyBrain is built by Chaitanya Benade on the shoulders of a lot of other people'
 - **[three.js](https://threejs.org)** (MIT) and **[React](https://react.dev)** (MIT): the viewer.
 - **[border-beam](https://github.com/Jakubantalik/border-beam), [thinking-orbs](https://github.com/Jakubantalik/thinking-orbs) and [metal-fx](https://github.com/Jakubantalik/metal-fx)**
   by Jakub Antalik (MIT; metal-fx includes Paper Shaders, Apache-2.0): interface effects.
+- **The Chromium offline dinosaur game**, The Chromium Authors (BSD 3-Clause), via
+  [t-rex-runner](https://github.com/wayou/t-rex-runner): the dino game sprites.
 - **[IBM Plex](https://github.com/IBM/plex)** (OFL): the typeface.
 - **PyTorch**, **numba**, **NumPy**, **SciPy**, **pandas**, **pyarrow**, **websockets** and **uv**: the
   engine room.

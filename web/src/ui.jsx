@@ -147,6 +147,44 @@ function RoomControls({ store, send }) {
   );
 }
 
+// The Chrome dino game, drawn from the same game the fly is playing: the cactus is where the 3D cactus is,
+// the dino is in the air exactly when the fly is. Sprite sheet from Chromium's offline page (BSD licence).
+const dinoSprite = new Image(); dinoSprite.src = 'assets/dino/sprite.png';
+function DinoScreen({ store }) {
+  const on = useStore(store, (x) => !!x.state?.dino);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!on) return undefined;
+    const g = ref.current.getContext('2d'); g.imageSmoothingEnabled = false;
+    const PX = 1450;                                   // pixels per metre: the cactus appears at the right edge
+    let raf, ground = 0, last = performance.now(), cx = null;
+    const digits = (n, x) => String(Math.min(99999, n)).padStart(5, '0').split('').forEach((c, i) => g.drawImage(dinoSprite, 655 + 10 * +c, 2, 10, 13, x + 11 * i, 8, 10, 13));
+    const draw = () => {
+      raf = requestAnimationFrame(draw);
+      const st = store.get(), s = st.state, d = s?.dino; if (!d || !dinoSprite.complete) return;
+      const now = performance.now(), dt = (now - last) / 1000; last = now;
+      const rate = s.paused ? 0 : Math.min(1.5, s.ratio || 0), over = d.state === 'over';
+      if (!over) ground = (ground + dt * rate * d.speed * PX) % 600;
+      g.fillStyle = '#f7f7f7'; g.fillRect(0, 0, 600, 150);
+      g.drawImage(dinoSprite, 2 + ground, 54, 600 - ground, 12, 0, 127, 600 - ground, 12);
+      g.drawImage(dinoSprite, 2, 54, ground, 12, 600 - ground, 127, ground, 12);
+      g.drawImage(dinoSprite, 86, 2, 46, 14, 420 - ground / 4, 30, 46, 14);
+      if (d.along != null) cx = d.along - (now - (st.stateAt || now)) / 1000 * rate * d.speed;
+      else if (cx != null && !over) cx -= dt * rate * d.speed;          // scored: it slides on past, like the real game
+      if (cx != null && cx * PX < -90) cx = null;
+      if (cx != null) g.drawImage(dinoSprite, 332, 2, 25, 50, 60 + cx * PX, 90, 25, 50);
+      const air = s.fly.airborne, frame = over ? 220 : air ? 0 : (Math.floor(s.t * 10) % 2 ? 88 : 132);
+      g.drawImage(dinoSprite, 848 + frame, 2, 44, 47, 50, 93 - Math.min(90, d.fly_h * 2500), 44, 47);
+      digits(d.score, 540);
+      if (d.mode !== 'train') { g.globalAlpha = 0.6; g.drawImage(dinoSprite, 755, 2, 20, 13, 450, 8, 20, 13); digits(Math.max(d.best, d.score), 475); g.globalAlpha = 1; }
+      if (over) { g.drawImage(dinoSprite, 655, 15, 191, 11, 204, 45, 191, 11); g.drawImage(dinoSprite, 2, 2, 36, 32, 282, 70, 36, 32); }
+    };
+    draw();
+    return () => cancelAnimationFrame(raf);
+  }, [on]);
+  return on ? <canvas ref={ref} className="dino-screen" width="600" height="150" aria-label="The same game as the Chrome dino game" /> : null;
+}
+
 function DinoPanel({ store, send }) {
   const d = useStore(store, (x) => x.state?.dino);
   const flies = useStore(store, (x) => x.state?.flies) || [];
@@ -373,6 +411,7 @@ export function App({ store, send, brain }) {
         <Spikes store={store} />
         <Populations store={store} />
       </aside>
+      <DinoScreen store={store} />
       <ViewBar store={store} />
       <Toasts store={store} />
       <Splash store={store} />

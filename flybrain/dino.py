@@ -128,11 +128,12 @@ class DinoGame:
         fly, top, out = sim.fly, sim.info["table_top_z"], []
         if self.pilot is not None:
             self._pilot(sim, fly, out)
+        self.fly_h, self.along = (max(0.0, float(fly.pos[2]) - top) if fly.airborne else 0.0), None   # for the 2D game screen
         if self.state == "cactus":
             self.d -= self.speed * dt
             c = self.cactus_xy()
             sim.world.move_sphere(sim.loom_idx, (c[0], c[1], top + self.height))
-            along = float((c - fly.pos[:2]) @ self.track)
+            along = self.along = float((c - fly.pos[:2]) @ self.track)
             if along <= 0:                       # the cactus centre reaches the fly: off the ground = cleared, like the real game
                 self._park(sim)
                 if self.pilot is not None:
@@ -169,7 +170,8 @@ class DinoGame:
 
     def status(self) -> dict:
         out = {"on": True, "score": self.score, "best": self.best, "round": self.round, "state": self.state,
-               "speed": self.speed, "r": self.radius, "h": self.height, "mode": self.mode, "pilot": None}
+               "speed": self.speed, "r": self.radius, "h": self.height, "mode": self.mode, "pilot": None,
+               "fly_h": round(getattr(self, "fly_h", 0.0), 4), "along": getattr(self, "along", None)}
         if self.pilot is not None:
             p = self.pilot
             out["pilot"] = {"inputs": p.inputs, "n": len(p.names), "cacti": len(p.history), "history": p.history[-60:],

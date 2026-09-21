@@ -29,3 +29,9 @@ Everything in `viewer/assets/` is produced by `scripts/build_assets.py`.
 | kiara_interior (1k) | HDRI | <https://polyhaven.com/a/kiara_interior> |
 
 Poly Haven assets are CC0, so no attribution is required; we credit them anyway. See <https://polyhaven.com/license>.
+
+## Dino game sprites
+
+`dino/sprite.png` is the sprite sheet of the offline dinosaur game in Chromium, copyright The Chromium Authors,
+BSD 3-Clause licence (<https://source.chromium.org/chromium/chromium/src/+/main:LICENSE>), taken from
+<https://github.com/wayou/t-rex-runner>.

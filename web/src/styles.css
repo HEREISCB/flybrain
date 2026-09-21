@@ -164,3 +164,8 @@ button.mini { padding: 2px 6px; font-size: 11px; border-radius: 6px; }
 .opts input, .opts select, .row-buttons select, .row-buttons input.name { background: rgba(255, 255, 255, .06); color: var(--text); border: 1px solid rgba(255, 255, 255, .14); border-radius: 6px; padding: 3px 6px; font: inherit; font-size: 12px; min-width: 0; }
 .opts select { max-width: 150px; }
 .row-buttons input.name { flex: 1; }
+
+/* the 2D dino game that mirrors the fly's game */
+.dino-screen { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); width: min(600px, calc(100vw - 640px)); image-rendering: pixelated;
+  border-radius: 10px; border: 1px solid rgba(255, 255, 255, .18); box-shadow: 0 8px 30px rgba(0, 0, 0, .45); pointer-events: none; }
+.split .dino-screen { left: 25vw; width: min(600px, calc(50vw - 300px)); }

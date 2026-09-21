@@ -59,10 +59,10 @@ browser opens at <http://localhost:8765>. Close the terminal window to stop.
 - **Stimulate neurons directly.** Fire the giant fibre, the flight neurons, the "moonwalker" neurons (it
   walks backwards), the left or right steering neuron, or the taste neurons, and watch the **What lit up**
   panel and the synapse fan in the brain view.
-- **Play the dino game.** Press `G` or click *Play* in the Dino game panel. Cacti come at the fly, faster as the
-  score climbs, and its own escape reflex, loom detectors to giant fibre to legs, has to jump them. Nothing is
-  trained: the score is what the real wiring manages on its own. It clears about fifteen before the cacti outrun
-  the reflex.
+- **Play the dino game.** Press `G` or click *Play reflex* in the Training ground panel. Cacti come at the fly,
+  faster as the score climbs, and its own escape reflex, loom detectors to giant fibre to legs, has to jump
+  them. Nothing is trained: it clears about fifteen before the cacti outrun the reflex.
+- **Train your own fly.** Click *Train a fly* in the same panel. See [Train a fly](#train-a-fly) below.
 - **Look at the brain.** Press `N` for a half-and-half split with the brain on the right. *Sparks* flashes
   every neuron the moment it fires; top, side and front give you the standard views.
 - **Dim the lights,** or watch from the fly's own eye position with **Fly's view**.
@@ -70,6 +70,42 @@ browser opens at <http://localhost:8765>. Close the terminal window to stop.
 Keys: `space` pause, `R` reset the fly, `G` dino game, `N` split view, `L` loom, `F` escape jump, `W` fly, `B` walk
 backwards, `Q`/`E` steer, `S` taste sugar, `X` taste bitter, `T` tickle antennae, `C` follow, `V` fly's
 view, `H` room view, `Esc` cancel a tool.
+
+## Train a fly
+
+The brain is never changed. What learns is a small readout of its activity that decides when to jump: it
+listens to the firing rates of cell types you choose, and jumps when their weighted sum crosses zero. An
+untrained fly never jumps. Every cactus it clears is a reward, every hit or jump at nothing is a punishment,
+and after each one the readout keeps the weights that would have earned the most over everything it remembers.
+Expect about ten hits in a row, then mostly clears within a minute or two. After 60 practice cacti a trained
+fly scores about 24 in the real game, against about 15 for the raw reflex.
+
+In the viewer: open **Training options**, pick what the readout listens to, then **Train a fly**. One tick per
+cactus shows the learning (red hit, green clear), and the bars show which cell types it came to rely on.
+**Test in the real game** switches learning off and plays for a score; **Save fly** keeps it in `out/flies/`
+so you can play or keep training it later.
+
+From the terminal, without the viewer (faster):
+
+```
+python scripts/train_dino.py --name rex                      # 150 practice cacti, saved as out/flies/rex.npz
+python scripts/train_dino.py --name rex --resume             # keep training it
+python scripts/train_dino.py --play rex --rounds 3           # the real game with the trained fly
+python scripts/train_dino.py --play reflex --rounds 3        # the untrained escape reflex, to compare
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `--inputs` | `loom` | What the readout listens to: `loom` (loom detectors and escape neurons), `gf` (giant fibre only: it just learns a threshold), `visual` (every lobula columnar type), or your own list such as `LC4,LPLC2,DNp01` |
+| `--cacti` | `150` | Practice cacti to train on |
+| `--reward` | `1` | Reward for clearing a cactus |
+| `--punish` | `1` | Punishment for a hit or a jump at nothing |
+| `--speed-min`, `--speed-max` | `0.45`, `1.2` | Speed range of the practice cacti, m/s |
+| `--seed` | `0` | Random seed |
+
+The viewer takes the same options over its websocket, for example
+`{"cmd": "dino", "on": true, "mode": "train", "inputs": "LC4,LPLC2", "punish": 2}`, plus
+`{"cmd": "dino_mode", "mode": "play"}` and `{"cmd": "dino_save", "name": "rex"}`.
 
 ## How fast it runs
 

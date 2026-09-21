@@ -229,9 +229,10 @@ export function createScene(container, store, send) {
       if (gf > 30) alarmUntil = performance.now() + 1200;
       let text, cls = '';
       const dev = st.dinoEvent;
-      if (dev && (dev.dino === 'hit' || dev.dino === 'clear') && dev.at !== dinoLabelUntil) { dinoLabelUntil = dev.at; dinoLabel = dev.dino; }
+      if (dev && (dev.dino === 'hit' || dev.dino === 'clear' || dev.dino === 'false') && dev.at !== dinoLabelUntil) { dinoLabelUntil = dev.at; dinoLabel = dev.dino; }
       if (dev && performance.now() - dev.at < 900 && dinoLabel === 'hit') { text = 'ouch!'; cls = 'alarm'; }
       else if (dev && performance.now() - dev.at < 700 && dinoLabel === 'clear') { text = '+1'; cls = 'hot'; }
+      else if (dev && performance.now() - dev.at < 900 && dinoLabel === 'false') { text = 'jumped at nothing'; cls = 'alarm'; }
       else if (performance.now() < alarmUntil) { text = 'escape!'; cls = 'alarm'; }
       else if (s.dino && s.fly.airborne) text = 'jump!';
       else if (s.dino) text = s.dino.state === 'cactus' ? 'cactus coming' : 'waiting';

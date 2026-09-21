@@ -148,3 +148,19 @@ button.mini { padding: 2px 6px; font-size: 11px; border-radius: 6px; }
 .panel.clear { border-color: rgba(159, 211, 164, .9); box-shadow: 0 0 0 1px rgba(159, 211, 164, .5), 0 0 24px rgba(159, 211, 164, .35); transition: none; }
 .panel.hit { border-color: rgba(240, 140, 140, .9); box-shadow: 0 0 0 1px rgba(240, 140, 140, .5), 0 0 24px rgba(240, 140, 140, .35); transition: none; }
 .panel { transition: border-color .6s, box-shadow .6s; }
+
+/* training ground: one tick per cactus, the weights the readout learned, and the options form */
+.ticks { display: flex; flex-wrap: wrap; gap: 2px; margin: 8px 0 4px; min-height: 10px; }
+.ticks i { width: 5px; height: 10px; border-radius: 1px; background: rgba(240, 140, 140, .85); }
+.ticks i.ok { background: rgba(159, 211, 164, .9); }
+.weight { display: flex; align-items: center; gap: 8px; font-size: 11px; margin-top: 3px; }
+.weight span { width: 64px; flex: none; }
+.weight b { height: 6px; border-radius: 3px; background: var(--sage); }
+.weight b.neg { background: rgba(240, 140, 140, .85); }
+.opts { font-size: 12px; margin-bottom: 4px; }
+.opts summary { cursor: pointer; color: var(--muted); }
+.opts label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
+.opts input[type=number] { width: 52px; }
+.opts input, .opts select, .row-buttons select, .row-buttons input.name { background: rgba(255, 255, 255, .06); color: var(--text); border: 1px solid rgba(255, 255, 255, .14); border-radius: 6px; padding: 3px 6px; font: inherit; font-size: 12px; min-width: 0; }
+.opts select { max-width: 150px; }
+.row-buttons input.name { flex: 1; }

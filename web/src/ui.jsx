@@ -149,22 +149,63 @@ function RoomControls({ store, send }) {
 
 function DinoPanel({ store, send }) {
   const d = useStore(store, (x) => x.state?.dino);
+  const flies = useStore(store, (x) => x.state?.flies) || [];
   const ev = useStore(store, (x) => x.dinoEvent);
   const [, tick] = useState(0);
+  const [o, setO] = useState({ inputs: 'loom', types: '', reward: 1, punish: 1, speed_min: 0.45, speed_max: 1.2, load: '', name: 'my-fly' });
+  const set = (k) => (e) => setO({ ...o, [k]: e.target.value });
   useEffect(() => { if (!ev) return undefined; const t = setTimeout(() => tick((x) => x + 1), 800); return () => clearTimeout(t); }, [ev]);
-  const recent = ev && performance.now() - ev.at < 700 ? ev.dino : '';
+  const recent = ev && performance.now() - ev.at < 700 ? (ev.dino === 'false' ? 'hit' : ev.dino) : '';
   const words = { wait: 'next cactus coming', cactus: 'cactus!', over: 'game over', lap: 'back to the start' };
+  const p = d?.pilot, train = d?.mode === 'train';
+  const last = p ? p.history.slice(-20) : [];
+  const opts = () => ({ inputs: o.inputs === 'custom' ? o.types : o.inputs, reward: +o.reward, punish: +o.punish, speed_min: +o.speed_min, speed_max: +o.speed_max });
+  const wmax = p ? Math.max(0.01, ...p.top.map((t) => Math.abs(t[1]))) : 1;
   return (
-    <Panel title="Dino game" className={`dino ${recent}`} aside={<span className="muted small">reflex only, nothing trained</span>}>
+    <Panel title="Training ground" className={`dino ${recent}`} aside={<span className="muted small">{!d ? 'dino game' : train ? 'practice: learning' : p ? 'trained fly plays' : 'reflex only'}</span>}>
       {d ? (
         <>
-          <div className="dino-score"><span className="big">{d.score}</span><span className="muted small">best {d.best} · round {d.round}</span></div>
+          <div className="dino-score"><span className="big">{d.score}</span>
+            <span className="muted small">{train ? `cleared · ${p.cacti} cacti seen` : `best ${d.best} · round ${d.round}`}</span></div>
           <div className="muted small">{words[d.state]} · {(d.speed * 100).toFixed(0)} cm/s</div>
+          {p && (
+            <>
+              <div className="ticks" title="Each cactus: green = cleared (reward), red = hit (punishment)">
+                {p.history.map((h, i) => <i key={i} className={h ? 'ok' : 'bad'} />)}</div>
+              <div className="muted small">{last.length ? `${Math.round(100 * last.reduce((a, b) => a + b, 0) / last.length)}% of the last ${last.length} cleared` : 'no cactus yet: an untrained fly never jumps'}</div>
+              <div className="muted small" style={{ marginTop: 6 }}>listening most to</div>
+              {p.top.map(([n, w]) => (
+                <div className="weight" key={n}><span>{n}</span><b className={w < 0 ? 'neg' : ''} style={{ width: `${60 * Math.abs(w) / wmax}%` }} /></div>))}
+            </>
+          )}
         </>
-      ) : <p className="hint" style={{ margin: '0 0 8px' }}>Cacti come at the fly. Its own escape reflex, loom detectors to giant fibre to legs, has to jump them.</p>}
+      ) : (
+        <>
+          <p className="hint" style={{ margin: '0 0 8px' }}>Cacti come at the fly. Play with its built-in escape reflex, or train a fly: a readout of its brain learns when to jump, rewarded for every cactus cleared and punished for every hit. The brain itself is never changed.</p>
+          <details className="opts"><summary>Training options</summary>
+            <label>Listens to <select value={o.inputs} onChange={set('inputs')}>
+              <option value="loom">loom detectors + escape neurons</option><option value="gf">giant fibre only</option>
+              <option value="visual">all lobula columnar cells</option><option value="custom">my own cell types</option></select></label>
+            {o.inputs === 'custom' && <label>Cell types <input type="text" placeholder="LC4, LPLC2, DNp01" value={o.types} onChange={set('types')} /></label>}
+            <label>Reward for a clear <input type="number" step="0.5" min="0" value={o.reward} onChange={set('reward')} /></label>
+            <label>Punishment for a hit <input type="number" step="0.5" min="0" value={o.punish} onChange={set('punish')} /></label>
+            <label>Cactus speed (m/s) <span><input type="number" step="0.05" min="0.1" value={o.speed_min} onChange={set('speed_min')} /> to <input type="number" step="0.05" min="0.15" value={o.speed_max} onChange={set('speed_max')} /></span></label>
+          </details>
+        </>
+      )}
       <div className="row-buttons">
-        <button className={d ? 'on' : ''} onClick={() => send({ cmd: 'dino', on: !d })}>{d ? 'Stop' : 'Play'}<kbd>G</kbd></button>
+        {!d && <button onClick={() => send({ cmd: 'dino', on: true })}>Play reflex<kbd>G</kbd></button>}
+        {!d && <button onClick={() => send({ cmd: 'dino', on: true, mode: 'train', ...opts() })}>Train a fly</button>}
+        {d && p && <button onClick={() => send({ cmd: 'dino_mode', mode: train ? 'play' : 'train' })}>{train ? 'Test in the real game' : 'Back to practice'}</button>}
+        {d && <button className="on" onClick={() => send({ cmd: 'dino', on: false })}>Stop<kbd>G</kbd></button>}
       </div>
+      {d && p && (
+        <div className="row-buttons"><input type="text" className="name" value={o.name} onChange={set('name')} aria-label="Name of this fly" />
+          <button onClick={() => send({ cmd: 'dino_save', name: o.name })}>Save fly</button></div>)}
+      {!d && flies.length > 0 && (
+        <div className="row-buttons"><select value={o.load || flies[0]} onChange={set('load')} aria-label="Saved fly">{flies.map((f) => <option key={f}>{f}</option>)}</select>
+          <button onClick={() => send({ cmd: 'dino', on: true, load: o.load || flies[0] })}>Play</button>
+          <button onClick={() => send({ cmd: 'dino', on: true, mode: 'train', load: o.load || flies[0], ...opts() })}>Keep training</button></div>)}
     </Panel>
   );
 }

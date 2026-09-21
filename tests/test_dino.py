@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from flybrain.dino import DinoGame
+from flybrain.dino import DinoGame, Readout
 
 
 class FakeSim:
@@ -62,6 +62,24 @@ class DinoTests(unittest.TestCase):
         sim.fly.x = 0.3; sim.fly.pos = np.array([0.3, 0.05, 0.75])
         ev = run(game, sim, 0.05)
         self.assertEqual(game.state, "lap"); self.assertEqual(sim.fly.x, -0.5)
+
+
+class ReadoutTests(unittest.TestCase):
+    def test_reward_and_punishment_teach_the_readout_when_to_jump(self):
+        """Input 0 ramps up as the cactus closes in, input 1 is noise. An untrained readout never jumps; after
+        a few remembered cacti it jumps inside the window that clears them, and not when nothing is coming."""
+        rng, r = np.random.default_rng(1), Readout(["ramp", "noise"], seed=1)
+        def trace(n):
+            return np.c_[np.linspace(0, 2, n), rng.uniform(0, 2, n)].astype(np.float32)
+        self.assertFalse(any(r.fires(x) for x in trace(80)))
+        for n in (60, 80, 100, 70, 90):
+            r.remember(trace(n), n, False)
+            r.remember(np.c_[np.zeros(30), rng.uniform(0, 2, 30)], -1, True)
+            r.learn()
+        for n in (65, 95):
+            jump = next(i for i, x in enumerate(trace(n)) if r.fires(x))
+            self.assertGreaterEqual(jump, n - int(0.85 * r.airtime / 0.01)); self.assertLess(jump, n)
+        self.assertEqual(r.top(1)[0][0], "ramp")
 
 
 if __name__ == "__main__":

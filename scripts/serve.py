@@ -30,6 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from room_demo import Sim, FRAME_MS   # noqa: E402
 from flybrain import world, air as airmod, programs   # noqa: E402
+from flybrain import dino as dinomod   # noqa: E402
 from flybrain.dino import DinoGame   # noqa: E402
 import scipy.sparse as sp   # noqa: E402
 
@@ -104,9 +105,24 @@ class SandboxSim(Sim):
         if on and self.dino is None:
             self.clear(); self.fan_off()
             self._gating_before = self.gating; self.gating = None
-            self.dino = DinoGame(**{k: float(m[k]) for k in ("radius", "speed0", "speed_step", "speed_max", "start_d", "height") if k in m and _finite(float(m[k]))})
+            num = lambda k, d: float(m[k]) if k in m and _finite(float(m[k])) else d   # noqa: E731
+            game = DinoGame(**{k: float(m[k]) for k in ("radius", "speed0", "speed_step", "speed_max", "start_d", "height") if k in m and _finite(float(m[k]))})
+            game.mode = "train" if m.get("mode") == "train" else "play"
+            game.train_speed = (max(0.1, num("speed_min", 0.45)), max(0.15, num("speed_max", 1.2)))
+            if m.get("load"):                     # a saved fly plays (or keeps training)
+                game.pilot = dinomod.Readout.load(str(m["load"]))
+            elif game.mode == "train" or m.get("inputs"):
+                game.pilot = dinomod.Readout(dinomod.feature_groups(self.c, str(m.get("inputs") or "loom"))[1], str(m.get("inputs") or "loom"))
+            if game.pilot is not None:
+                game.groups, names = dinomod.feature_groups(self.c, game.pilot.inputs)
+                if names != game.pilot.names:
+                    raise ValueError("this fly was trained on a different connectome")
+                game.pilot.reward, game.pilot.punish = num("reward", game.pilot.reward), num("punish", game.pilot.punish)
+            self.dino = game
             self.dino.start(self); self.freeze = True
-            return "Dino game: the fly must jump the cacti by itself"
+            if game.mode == "train":
+                return f"Training ground: a readout of {len(game.pilot.names)} cell groups learns when to jump"
+            return "Dino game: a trained fly plays" if game.pilot is not None else "Dino game: the fly must jump the cacti by itself"
         if not on and self.dino is not None:
             self.dino.stop(self); self.dino = None; self.freeze = False
             self.gating = self._gating_before
@@ -306,7 +322,7 @@ class Server:
             for c in cmds:
                 try:
                     self.apply(c)
-                except (KeyError, ValueError, TypeError) as exc:
+                except (KeyError, ValueError, TypeError, OSError) as exc:
                     self.events.append(f"Could not {c.get('cmd')}: {exc}")
             now = time.perf_counter()
             if self.paused:
@@ -354,6 +370,11 @@ class Server:
             self.pathway(preset, text, idx)
         elif cmd == "dino":
             text = s.dino_toggle(bool(m.get("on", True)), m)
+        elif cmd == "dino_mode" and s.dino is not None and s.dino.pilot is not None:     # practice <-> the real game, same fly
+            s.dino.mode = "train" if m.get("mode") == "train" else "play"
+            s.dino.start(s); text = "Practice: the fly keeps learning" if s.dino.mode == "train" else "The real game: no more learning"
+        elif cmd == "dino_save" and s.dino is not None and s.dino.pilot is not None:
+            text = f"Saved fly '{s.dino.pilot.save(str(m.get('name', 'fly')))}' to out/flies"
             if text:
                 say(text)
         elif cmd == "behaviour":
@@ -463,7 +484,7 @@ class Server:
                  "behaviour": {"program": s.program_name, "gating": s.gating is not None,
                                "mode": (cmd.get("mode") if isinstance(cmd, dict) else None)},
                  "smell": self.smell_at(f.eye_pos),
-                 "dino": s.dino.status() if s.dino is not None else None,
+                 "dino": s.dino.status() if s.dino is not None else None, "flies": dinomod.saved_flies(),
                  "top": self.top_types(np.clip(r / 40.0, 0, 1)) if with_activity else None,
                  "walk": floats(cmd.get("rates", {})) if isinstance(cmd, dict) else {}, "flight": floats(getattr(s, "wcmd", {}))}
         if s.program is not None and isinstance(cmd, dict):

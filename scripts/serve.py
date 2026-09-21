@@ -62,6 +62,9 @@ PRESETS = {
     "steer_right": ({"type": "DNa02", "somaSide": "R"}, 120.0, 800.0, "Right DNa02: steering"),
     "sugar_grns":  ("sweet", 120.0, 1000.0, "Sugar taste neurons: proboscis extension"),
     "bitter_grns": ("bitter", 120.0, 1000.0, "Bitter taste neurons"),
+    # the dino training ground plays its reward and punishment into the fly's own teaching neurons, so you can see it
+    "reward":      ({"type": "~^PAM"}, 120.0, 400.0, "Reward: PAM dopamine neurons, the fly's 'that was good' signal to the mushroom body"),
+    "punish":      ({"type": "~^PPL1"}, 150.0, 400.0, "Punishment: PPL1 dopamine neurons, the fly's 'that was bad' signal to the mushroom body"),
     "antenna":     ({"type": "~^JO-(C|E)"}, 150.0, 500.0, "Johnston's organ: antennal touch"),
 }
 
@@ -338,7 +341,13 @@ class Server:
                     wall0, sim0 = now, self.sim.brain.t
             self.sim.step()
             if self.sim.dino is not None:
-                self.events.extend(self.sim.dino.step(self.sim, FRAME_MS / 1000))
+                for e in self.sim.dino.step(self.sim, FRAME_MS / 1000):
+                    self.events.append(e)
+                    if self.sim.dino.pilot is not None and e.startswith('{"dino"'):     # show the reward / punishment in the brain
+                        kind = json.loads(e)["dino"]
+                        if kind in ("clear", "hit", "false"):
+                            preset = "reward" if kind == "clear" else "punish"
+                            self.pathway(preset, *self.sim.stimulate(preset))
             now = time.perf_counter()
             if now - ratio_t > 1.0:
                 self.ratio = (self.sim.brain.t - ratio_sim) / 1000 / (now - ratio_t); ratio_t, ratio_sim = now, self.sim.brain.t

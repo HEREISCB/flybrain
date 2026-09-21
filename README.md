@@ -79,7 +79,9 @@ The brain is never changed. What learns is a small readout of its activity that 
 listens to the firing rates of cell types you choose, and jumps when their weighted sum crosses zero. An
 untrained fly never jumps. Every cactus it clears is a reward, every hit or jump at nothing is a punishment,
 and after each one the readout keeps the weights that would have earned the most over everything it remembers.
-Expect about ten hits in a row, then mostly clears within a minute or two. After 60 practice cacti a trained
+So that you can see it, each reward is also played into the fly's own reward dopamine neurons (PAM, 316 cells) and each
+punishment into its punishment dopamine neurons (PPL1): they light up in the brain view and in **What lit up**.
+The learning itself still happens in the readout, not in those synapses. Expect about ten hits in a row, then mostly clears within a minute or two. After 60 practice cacti a trained
 fly scores about 24 in the real game, against about 15 for the raw reflex.
 
 In the viewer: open **Training options**, pick what the readout listens to, then **Train a fly**. One tick per

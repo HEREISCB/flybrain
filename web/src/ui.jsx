@@ -100,7 +100,7 @@ function Neurons({ store, send }) {
   const scene = useStore(store, (s) => s.scene);
   if (!scene?.presets) return null;
   const labels = { escape: 'Escape jump', flight: 'Fly', backward: 'Walk backwards', steer_left: 'Steer (left)', steer_right: 'Steer (right)',
-    sugar_grns: 'Taste sugar', bitter_grns: 'Taste bitter', antenna: 'Tickle antennae' };
+    sugar_grns: 'Taste sugar', bitter_grns: 'Taste bitter', antenna: 'Tickle antennae', reward: 'Reward (dopamine)', punish: 'Punish (dopamine)' };
   return (
     <Panel title="Stimulate neurons">
       <div className="presets">

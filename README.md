@@ -157,7 +157,7 @@ uv run --with pytest --with pyyaml python -m pytest -m "not gpu and not data and
 
 ## Credits
 
-FlyBrain is built by Chaitanya Benade on the shoulders of a lot of other people's work:
+FlyBrain is built by [Chaitanya Benade](https://chaitanya.velino.ai/) ([how it runs in real time](https://chaitanya.velino.ai/writing/flybrain-real-time)) on the shoulders of a lot of other people's work:
 
 - **[flyverse](https://github.com/tel-0s/flyverse)** by tel0s (MIT): the simulator, senses, body, room and
   analysis tools FlyBrain started from.
